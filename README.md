@@ -1,0 +1,40 @@
+# SMGWiiRecomp
+
+<a href="https://recomplauncher.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
+
+**Super Mario Galaxy** (Wii) recompiled to run natively on PC: Windows, and Linux (untested so far).
+
+Nothing of the game comes with it. It is built on your PC from your own copy of the game
+(RMGE01), with the [Wii recomp engine](https://github.com/mpolizel/WiiRecompEngine) in this
+repository: the game's program is turned into Rust and compiled, and plays on your graphics card
+with Vulkan, at any resolution and aspect ratio, with the fps unlocked.
+
+## State
+
+Goes from the title screen and the file select through the prologue movie; the galaxies are still being tested. It is a work in progress: expect bugs.
+
+## Playing
+
+**With RecompLauncher** (the easy way): add SMGWiiRecomp in [RecompLauncher](https://recomplauncher.com),
+pick your copy of the game, and press Play. It builds the game the first time (about 15 minutes;
+it installs Rust, and on Windows Microsoft's C++ build tools, if you allow it).
+
+**By hand**: download the release for your system, and from a terminal in its folder:
+
+```
+SMGWiiRecomp prepare --game=<your disc image or extracted folder> --out=<folder> --accept-rust-license --accept-microsoft-license
+SMGWiiRecomp play --out=<folder>
+```
+
+Your copy can be an RVZ or WIA image made with Dolphin, an ISO, WBFS or CISO image (these need the
+Wii's common key: `--common-key=<file>`), or a folder Dolphin extracted it to.
+
+## Controls
+
+Keyboard and mouse, any gamepad (as a Wii Remote and Nunchuk; one with motion sensors tilts and
+points), or a real Wii Remote. F2 opens the settings, F3 the fps counter, F12 takes a screenshot.
+
+## Licence
+
+GPL-3.0-or-later (see LICENSE). The engine is based on FaceShip (GPL-3) and parts of wiikit (MIT).
+This project is not affiliated with Nintendo or the game's makers.
