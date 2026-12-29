@@ -18,7 +18,7 @@ OWNER = "mpolizel"
 
 # id: (repository and program name, title, disc IDs, what is known to work)
 PORTS = {
-    "smg1": ("SMGWiiRecomp", "Super Mario Galaxy", ["RMGE01"], "Goes from the title screen and the file select through the prologue movie; the galaxies are still being tested."),
+    "smg1": ("SMGWiiRecomp", "Super Mario Galaxy", ["RMGE01"], "Plays through the festival and the prologue into the first galaxy, with a gamepad; the rest is still being tested. Brief picture glitches were seen with HDR and an ultrawide picture on."),
     "nsmbw": ("NSMBWWiiRecomp", "New Super Mario Bros. Wii", ["SMNE01"], "Plays from the title screen into World 1-1."),
     "mkwii": ("MKWWiiRecomp", "Mario Kart Wii", ["RMCE01"], "Reaches the menus and drives (2 drives, the stick steers); the GameCube controller is not done yet."),
     "rayman": ("ROWiiRecomp", "Rayman Origins", ["SOJE41"], "Goes from the title screen through the file menu and the opening movie into the first level."),

@@ -11,7 +11,7 @@ with Vulkan, at any resolution and aspect ratio, with the fps unlocked.
 
 ## State
 
-Goes from the title screen and the file select through the prologue movie; the galaxies are still being tested. It is a work in progress: expect bugs.
+Plays through the festival and the prologue into the first galaxy, with a gamepad; the rest is still being tested. Brief picture glitches were seen with HDR and an ultrawide picture on. It is a work in progress: expect bugs.
 
 ## Playing
 

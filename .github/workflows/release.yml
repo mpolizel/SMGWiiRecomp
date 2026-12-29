@@ -101,7 +101,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           NOTES: |
-            A test version of **Super Mario Galaxy** (Wii) for PC. Goes from the title screen and the file select through the prologue movie; the galaxies are still being tested. Expect bugs.
+            A test version of **Super Mario Galaxy** (Wii) for PC. Plays through the festival and the prologue into the first galaxy, with a gamepad; the rest is still being tested. Brief picture glitches were seen with HDR and an ultrawide picture on. Expect bugs.
 
             Nothing of the game comes with it: it is built on your PC from your own copy (RMGE01), about 15 minutes the first time. How to play it is in the README.
 
