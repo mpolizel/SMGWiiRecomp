@@ -87,6 +87,8 @@ crates/host/src/modules.rs
 crates/host/src/os.rs
 crates/host/src/pad.rs
 crates/host/src/port.rs
+crates/host/src/sound.rs
+crates/host/src/text.rs
 crates/hw/Cargo.toml
 crates/hw/src/boot.rs
 crates/hw/src/bus.rs
@@ -291,6 +293,7 @@ crates/xr/src/screen.rs
 games/smg1/.cargo/config.toml
 games/smg1/Cargo.lock
 games/smg1/Cargo.toml
+games/smg1/build.rs
 games/smg1/game.cfg
 games/smg1/src/main.rs
 games/smg1/src/widescreen.rs

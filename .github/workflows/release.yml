@@ -105,9 +105,10 @@ jobs:
 
             New in this version:
 
-            - Fixed a cause of sound breaking up.
-            - The motion sensors of PlayStation and Switch gamepads are read.
-            - The upscalers of NVIDIA (DLSS), AMD (FSR) and Intel (XeSS) can be chosen when setting up on Windows, each fetched from its maker once you accept its licence; F2 turns them on.
+            - The settings (F2) show only what this game has, and all of it works: the game's language, the volumes of the music and of the effects, and how fast text appears.
+            - Clocks and counters no longer lose digits for a moment on screens faster than 60 Hz.
+            - Your save is backed up before the game writes over it (see the README).
+            - The Wii recomps' own icon.
 
             Known issues: Brief picture glitches were seen with HDR and an ultrawide picture on.
 

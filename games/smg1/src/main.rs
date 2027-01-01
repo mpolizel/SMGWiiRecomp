@@ -30,12 +30,41 @@ static PADS: PadLibrary = PadLibrary {
     motor_enabled: Some(0x806a_3164),
     remote_idle: Some(0x806a_2e6c),
     nunchuk: true,
-    speaker: Some(Speaker { encoder0: 0x805f_6832, encoder_step: 64, volume: 0x806a_3162 }),
+    speaker: Some(Speaker { volume: 0x806a_3162 }),
     wheel: false,
 };
 
 /// The game's system object; its controller holder is at `[[this] + 0x20] + 0x24` (803ab558).
 const GAME_SYSTEM: u32 = 0x806a_1228;
+
+/// Where the sound system's per-sound mix returns to, for each kind of sound: the effects (and
+/// one as it starts), the sequences and the streams. (Galaxy 2's code, at other addresses. None of
+/// this game's effects is music by its name, as some of Galaxy 2's are.)
+const MIX_OF_EFFECT: [u32; 2] = [0x8049_6bf4, 0x8049_6d14];
+const MIX_OF_MUSIC: [u32; 2] = [0x8049_8b00, 0x8049_a8fc];
+
+unsafe extern "Rust" {
+    safe fn orig_fn_80499934(c: &mut Cpu);
+    safe fn orig_fn_80350210(c: &mut Cpu);
+}
+
+/// `JAISoundParams::mixOutAll`, with the music or the effects volume in it.
+#[unsafe(no_mangle)]
+pub fn hle_sound_mix(c: &mut Cpu) {
+    use sb4_host::sound::Class;
+    let class = match c.lr {
+        lr if MIX_OF_EFFECT.contains(&lr) => Some(Class::Effects),
+        lr if MIX_OF_MUSIC.contains(&lr) => Some(Class::Music),
+        _ => None,
+    };
+    sb4_host::sound::jaudio_mix(c, class, |c| orig_fn_80499934(c));
+}
+
+/// The text speed (see `sb4_host::text`).
+#[unsafe(no_mangle)]
+pub fn hle_text_appear(c: &mut Cpu) {
+    sb4_host::text::appear(c, |c| orig_fn_80350210(c));
+}
 
 struct Galaxy;
 
@@ -60,6 +89,10 @@ impl Port for Galaxy {
 
     fn guest_os(&self) -> GuestOs {
         GuestOs { dispatch_interrupt: 0x804a_8578, decrementer_callback: 0x804a_2370 }
+    }
+
+    fn offers(&self) -> sb4_host::Offers {
+        sb4_host::Offers { language: true, text_speed: true, sound_classes: true, ..sb4_host::Offers::NONE }
     }
 
     fn commit(&self) -> Option<&'static str> {
