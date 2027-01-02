@@ -43,6 +43,7 @@ use std::sync::{Arc, OnceLock};
 use std::sync::mpsc::{Receiver, sync_channel};
 use std::time::{Duration, Instant};
 
+mod measured;
 #[cfg(windows)]
 mod win32;
 #[cfg(windows)]
@@ -485,6 +486,10 @@ struct Menu {
     /// The aspect ratio changed: the window tells the game and the renderer (see
     /// [`App::reshape_picture`]) once the menu's step is done.
     reshape: bool,
+    /// Where the graphics settings can be chosen for the computer: what it is, and what the
+    /// game's pictures cost on it.
+    machine: Option<sb4_settings::Machine>,
+    measured: measured::Measured,
 }
 
 /// `SB4_MENU_TOGGLE`'s times, as seconds after `start`, soonest last; what cannot be read is
@@ -569,6 +574,8 @@ impl Menu {
             // The files the game plays from say which version it is (it takes no others).
             region: sb4_look::gamefiles::GameDir::locate(&options.game_files).and_then(|game| game.region()).unwrap_or_default(),
             wheel: sb4_input::wheel_game(),
+            machine: None,
+            found: None,
         };
         let menu = SettingsMenu::new(running, Some(look), max_texture_side);
         let now = Instant::now();
@@ -610,6 +617,8 @@ impl Menu {
             only_calibration: options.hdr_calibration,
             remake: false,
             reshape: false,
+            machine: None,
+            measured: Default::default(),
         };
         menu.hold.in_background = menu.settings.play.in_background;
         // Development aid, `SB4_MENU=<page>`: open from the start on that page (`display`,
@@ -633,6 +642,59 @@ impl Menu {
             menu.menu.go_to_row(row);
         }
         menu
+    }
+
+    /// The graphics settings are chosen for the computer from now on, where the game's can be and
+    /// the player has not chosen for himself: as the game starts, before its first picture.
+    fn choose_for(&mut self, machine: sb4_settings::Machine, renderer: &mut Renderer, pace: &mut Pace) {
+        let before = self.settings.clone();
+        if self.settings.graphics.automatic_start(&machine) {
+            let after = self.settings.clone();
+            eprintln!(
+                "[automatic] {} with {} MB, {} pixels: {:?}, step {:?}",
+                machine.card,
+                machine.memory_mb,
+                machine.pixels,
+                after.graphics.automatic,
+                after.graphics.automatic.step(&after.graphics, &machine)
+            );
+            self.apply(&before, &after, renderer, None, pace);
+            let from = self.unsaved.take().map_or(before, |(first, _)| first);
+            self.unsaved = Some((from, after));
+        }
+        self.menu.set_machine(Some(machine.clone()));
+        self.machine = Some(machine);
+    }
+
+    /// A second of the game went by: what its pictures cost counts, where the settings are chosen
+    /// for the computer and the game was played as usual (not held, fast-forwarded, or in a
+    /// window of another size).
+    fn measure(&mut self, renderer: &Renderer, pace: &Pace, pixels: u64) {
+        let Some(machine) = &self.machine else { return };
+        let same_size = (pixels as f64 - machine.pixels as f64).abs() <= 0.1 * machine.pixels as f64;
+        if self.menu.is_open() || self.still_since.is_some() || self.speed > 1 || !same_size {
+            return;
+        }
+        let Some(cost) = renderer.frame_cost(pace.interpolate) else { return };
+        // (Development aid, `SB4_COST=<times>`: as on a card that many times slower.)
+        let slower = std::env::var("SB4_COST").ok().and_then(|t| t.parse::<f32>().ok()).unwrap_or(1.0);
+        let load = slower * cost / 1000.0 / pace.steady_period() as f32;
+        if self.measured.second(load, &self.settings.graphics, machine) {
+            self.menu.set_found(self.measured.found());
+        }
+    }
+
+    /// The game ends: what was found is what it starts with the next time.
+    fn keep_found(&mut self) {
+        let Some(machine) = &self.machine else { return };
+        let Some((step, most)) = self.measured.found_of(&self.settings.graphics, machine) else { return };
+        let before = self.settings.clone();
+        let graphics = &mut self.settings.graphics;
+        graphics.automatic.put(step, machine, graphics);
+        graphics.automatic_most = most;
+        let from = self.unsaved.take().map_or(before, |(first, _)| first);
+        self.unsaved = Some((from, self.settings.clone()));
+        eprintln!("[automatic] the game starts at step {step} the next time");
     }
 
     /// As the menu opens: takes the settings file as it is now (the launcher may have changed
@@ -1014,6 +1076,7 @@ impl Menu {
 impl Drop for Menu {
     /// The game ends with a change still to be written.
     fn drop(&mut self) {
+        self.keep_found();
         self.save(None);
     }
 }
@@ -1546,6 +1609,7 @@ fn shutdown(code: i32) -> ! {
             // (A setting changed in the menu and not written yet, in the tenth of a second
             // before its write or after one that failed, is written now: the menu's own end
             // would have done it, and this way out never comes to it.)
+            app.menu.keep_found();
             app.menu.save(None);
             // The end the game sends its frames to goes, so the game does not wait for a frame to
             // be taken while it finishes what must not be cut off.
@@ -2349,6 +2413,21 @@ impl App {
                 times.clear();
             }
             let fps = self.shown as f64 / elapsed.as_secs_f64();
+            if self.shown > 0 {
+                let (w, h) = self.platform.client_size();
+                self.menu.measure(&self.renderer, &self.pace, u64::from(w) * u64::from(h));
+            }
+            // Development aid, `SB4_COST`: what the pictures of the last second cost (and see
+            // `Menu::measure`).
+            if std::env::var_os("SB4_COST").is_some() {
+                let (gpu, between, picture) = self.renderer.costs();
+                let ms = |v: Option<f32>| v.map_or("-".into(), |v| format!("{v:.2}"));
+                eprintln!(
+                    "[cost] {fps:.0} shown a second, cost {} ms (card {}, between {}, drawing {}), drawn again {:.2}, {}",
+                    ms(self.renderer.picture_cost()), ms(gpu), ms(between), ms(picture), self.pace.redrawn,
+                    if self.pace.behind { "behind" } else { "keeps up" }
+                );
+            }
             let title = format!("{} - {fps:.0} fps - Vulkan on {}", self.title, self.renderer.device_name());
             // (Timed for the frame log, like the other calls into the window system the game
             // waits behind: one that takes long holds every picture up.)
@@ -2889,7 +2968,7 @@ fn finish_create(
     let generations = crate::kits::frame_generation_offered(options.settings.kits.as_deref());
     let fetched = |u| upscalers.contains(&u);
     let fsr_kit = options.settings.kits.as_deref().and_then(crate::kits::fsr_program).is_some() && std::env::var_os("SB4_FSR_OWN").is_none();
-    menu.menu.set_kits(sb4_look::settings::Kits {
+    let kits = sb4_look::settings::Kits {
         reflex: renderer.has_reflex(),
         own_low_latency: renderer.has_own_low_latency(),
         // (Offered with AMD's program, or where the card runs the game's own passes of it.)
@@ -2902,7 +2981,8 @@ fn finish_create(
         dlss_frame_generation: generations.contains(&sb4_settings::FrameGeneration::Dlss)
             && renderer.gpu_names().iter().any(|g| g.contains("NVIDIA") || g.contains("GeForce")),
         ray_tracing: renderer.has_ray_tracing(),
-    });
+    };
+    menu.menu.set_kits(kits);
     // Low latency the graphics card cannot do (no Reflex, no AMD Anti-Lag, no present wait on a
     // Mac) is turned off, in effect and in the settings file.
     if !renderer.has_reflex() && menu.settings.graphics.reflex != sb4_settings::Reflex::Off {
@@ -2913,6 +2993,24 @@ fn finish_create(
     }
     menu.screen = screen;
     menu.menu.set_screen(screen);
+    // (Not in a headset, whose pictures are others; nor for dumped frames or recorded ones, which
+    // are compared with those of before; but for the menu's own, `SB4_MENU`.)
+    let compared = options.settings.dump.is_some() && std::env::var_os("SB4_MENU").is_none();
+    if sb4_settings::profile().automatic && !in_vr && !compared && options.early_start.is_some() {
+        let (memory_mb, integrated) = renderer.card_memory();
+        let (w, h) = platform.client_size();
+        use sb4_settings::Upscaler;
+        let machine = sb4_settings::Machine {
+            card: renderer.device_name().to_string(),
+            memory_mb,
+            integrated,
+            pixels: u64::from(w) * u64::from(h),
+            upscaler: [(kits.dlss, Upscaler::Dlss), (kits.metalfx, Upscaler::MetalFx), (kits.fsr, Upscaler::Fsr), (kits.xess, Upscaler::Xess)]
+                .into_iter()
+                .find_map(|(there, upscaler)| there.then_some(upscaler)),
+        };
+        menu.choose_for(machine, &mut renderer, &mut pace);
+    }
     let (tx, rx) = sync_channel::<Frame>(QUEUE);
     *AHEAD.write().unwrap_or_else(|e| e.into_inner()) = Some(renderer.staging_ahead());
     let app = App {

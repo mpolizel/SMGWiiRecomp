@@ -70,11 +70,20 @@ pub struct Profile {
     pub from_the_side: bool,
     /// The game's hero has a shadow that the path tracer can drop straight under him.
     pub drop_shadow: bool,
+    /// The graphics settings can be chosen for the computer ([`crate::Automatic`]): what they cost
+    /// has been measured in the game.
+    pub automatic: bool,
 }
 
-/// Super Mario Galaxy and Super Mario Galaxy 2.
-pub static GALAXY: Profile = Profile {
-    codes: &["RMG", "SB4"],
+/// Super Mario Galaxy.
+pub static GALAXY_1: Profile = Profile { codes: &["RMG"], automatic: true, ..THE_GALAXIES };
+
+/// Super Mario Galaxy 2.
+pub static GALAXY: Profile = Profile { codes: &["SB4"], ..THE_GALAXIES };
+
+/// What the two have in common, which is all but what was measured.
+const THE_GALAXIES: Profile = Profile {
+    codes: &[],
     does: &[
         (Action::StickUp, "Move Up"),
         (Action::StickDown, "Move Down"),
@@ -105,6 +114,7 @@ pub static GALAXY: Profile = Profile {
     hero: 150.0,
     from_the_side: false,
     drop_shadow: true,
+    automatic: false,
 };
 
 /// The 1 and 2 buttons on the sticks' clicks: the Galaxies leave them out, other games use them.
@@ -183,6 +193,7 @@ const PLAIN_GAME: Profile = Profile {
     hero: 150.0,
     from_the_side: false,
     drop_shadow: false,
+    automatic: false,
 };
 
 /// Bully: Scholarship Edition. It keeps each hand's shake as a button of its own (801f7d5c: the
@@ -244,6 +255,7 @@ pub static BULLY: Profile = Profile {
     hero: 1.6,
     from_the_side: false,
     drop_shadow: false,
+    automatic: false,
 };
 
 /// New Super Mario Bros. Wii, played with the Nunchuk. Its pads (800b5c60) turn that way's
@@ -286,9 +298,10 @@ pub static NEW_BROS: Profile = Profile {
     hero: 150.0,
     from_the_side: false,
     drop_shadow: false,
+    automatic: false,
 };
 
-static DESCRIBED: [&Profile; 8] = [&GALAXY, &BULLY, &NEW_BROS, &KIRBY, &DONKEY_KONG, &EPIC_MICKEY, &MARIO_KART, &RAYMAN];
+static DESCRIBED: [&Profile; 9] = [&GALAXY_1, &GALAXY, &BULLY, &NEW_BROS, &KIRBY, &DONKEY_KONG, &EPIC_MICKEY, &MARIO_KART, &RAYMAN];
 
 impl Profile {
     /// What is known of the game whose disc's code is `game_id` ("RB7E54").
@@ -347,7 +360,7 @@ mod tests {
 
     #[test]
     fn a_game_is_known_by_its_disc_code() {
-        for (id, want) in [("RMGE01", &GALAXY), ("SB4P01", &GALAXY), ("RB7E54", &BULLY), ("SMNE01", &NEW_BROS), ("SUKE01", &KIRBY), ("", &PLAIN)] {
+        for (id, want) in [("RMGE01", &GALAXY_1), ("SB4P01", &GALAXY), ("RB7E54", &BULLY), ("SMNE01", &NEW_BROS), ("SUKE01", &KIRBY), ("", &PLAIN)] {
             assert!(std::ptr::eq(Profile::of(id), want), "{id}");
         }
     }

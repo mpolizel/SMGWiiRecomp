@@ -12,6 +12,7 @@
 //! ```
 #![forbid(unsafe_code)]
 
+mod automatic;
 mod bindings;
 pub mod built;
 mod play;
@@ -23,6 +24,7 @@ pub use bindings::{
     PadKind, ParseBindError, Slot, VrInput, VrPad, Way, swap_face_buttons,
 };
 
+pub use automatic::{ANY_STEP, Automatic, Machine, mix};
 pub use region::{DiscLanguage, Region, unknown_version};
 pub use profile::{ClassicButton, Profile, Swing, profile, set_profile};
 pub use play::{Bound, FAST_FORWARD_SPEEDS, FROM_LAUNCHER, InBackground, LAUNCHER_PIPE, Language, PlaySettings, RESTART_EXIT_CODE, TextSpeed, restart_event_name, set_system_tag};
@@ -1442,6 +1444,13 @@ pub struct GraphicsSettings {
     /// With path tracing: as Mario leaves the ground his traced shadow gives way to the game's own,
     /// laid straight down under him, which shows where he will land (and back as he lands).
     pub path_tracing_jump_shadow: bool,
+    /// Whether the settings above are chosen for the computer, in the games that can (see
+    /// [`Automatic`]); the graphics card and the picture's pixels they were chosen for, and the
+    /// finest step to try there ([`Automatic::suits`]).
+    pub automatic: Automatic,
+    pub automatic_card: String,
+    pub automatic_pixels: u64,
+    pub automatic_most: u8,
     // The surfaces are always lit as what they are made of, where the HD texture pack says (see
     // PLAN.md, "Materials"): settings files from when that was a switch still say
     // `path_tracing_materials = ...`; the key is ignored when read.
@@ -1478,6 +1487,10 @@ impl Default for GraphicsSettings {
             path_tracing_bounces: 2,
             ray_reconstruction: true,
             path_tracing_jump_shadow: true,
+            automatic: Automatic::Undecided,
+            automatic_card: String::new(),
+            automatic_pixels: 0,
+            automatic_most: ANY_STEP,
         }
     }
 }
@@ -1522,6 +1535,8 @@ impl GraphicsSettings {
         self.sharpening = self.sharpening.min(100);
         self.anisotropy = nearest_level(self.anisotropy, &ANISOTROPY_LEVELS);
         self.path_tracing_bounces = self.path_tracing_bounces.clamp(1, MAX_BOUNCES);
+        // (TOML's numbers are signed.)
+        self.automatic_pixels = self.automatic_pixels.min(1 << 32);
     }
 }
 

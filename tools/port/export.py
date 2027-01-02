@@ -38,7 +38,7 @@ CLASSIC = "A gamepad can be a Classic Controller (Controls, in the settings)."
 VOLUMES = MENU + ", and the volumes of the music and of the effects."
 COUNTERS = "Clocks and counters no longer lose digits for a moment on screens faster than 60 Hz."
 NEWS = {
-    "smg1": [MENU + ", the volumes of the music and of the effects, and how fast text appears.", COUNTERS, BACKUPS, ICON],
+    "smg1": ["The graphics settings choose themselves for your computer: the game measures what your graphics card manages and uses it from the next start on. Settings you changed by hand stay. \"Path tracing\" does the same with traced light (F2, Graphics, Preset).", MENU + ", the volumes of the music and of the effects, and how fast text appears.", COUNTERS, BACKUPS, ICON],
     "nsmbw": [PLAYERS.format("four"), VOLUMES, SPEAKER, COUNTERS, BACKUPS, ICON],
     "mkwii": [PLAYERS.format("four"), CLASSIC, "The square in the sky is gone, and what is far away is blurred as on the console.", "With DLSS, FSR or XeSS the clock and the texts stay sharp in a race.", VOLUMES, SPEAKER, COUNTERS, BACKUPS, ICON],
     "kirby": ["A gamepad's stick moves Kirby, and the lower buttons jump and inhale.", "Shadows are see-through, as on the console: they were solid black.", PLAYERS.format("four"), VOLUMES, SPEAKER, COUNTERS, BACKUPS, ICON],

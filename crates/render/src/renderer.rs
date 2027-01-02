@@ -6572,6 +6572,36 @@ impl Renderer {
         Some(gpu.max(self.picture_ms.unwrap_or(0.0)))
     }
 
+    /// What the pictures of one game frame take of the graphics card, in milliseconds, with `between`
+    /// drawn for each that the game makes: two (see `Pace::keep_up`), or none. Unlike
+    /// [`Renderer::picture_cost`] without the drawing thread's time, which no smaller picture
+    /// makes shorter. `None` where frame generation makes the pictures between.
+    pub fn frame_cost(&self, between: bool) -> Option<f32> {
+        let gpu = self.gpu_ms.filter(|_| !self.generates_frames())?;
+        Some(match between {
+            false => gpu,
+            true if self.traces_some() => gpu + 2.0 * self.between_ms.unwrap_or(gpu * 0.25),
+            true => 3.0 * gpu,
+        })
+    }
+
+    /// The graphics card's own memory, in megabytes, and whether it is part of the processor.
+    pub fn card_memory(&self) -> (u32, bool) {
+        let memory = &self.gpu.memory;
+        let own = memory.memory_heaps[..memory.memory_heap_count as usize]
+            .iter()
+            .filter(|h| h.flags.contains(vk::MemoryHeapFlags::DEVICE_LOCAL))
+            .map(|h| h.size)
+            .max();
+        ((own.unwrap_or(0) >> 20) as u32, self.gpu.integrated)
+    }
+
+    /// What the figures behind [`Renderer::picture_cost`] are now: the graphics card's time for a
+    /// picture, for one between two that are traced, and the drawing thread's. For `SB4_COST`.
+    pub fn costs(&self) -> (Option<f32>, Option<f32>, Option<f32>) {
+        (self.gpu_ms, self.between_ms, self.picture_ms)
+    }
+
     /// Whether the scene is path traced for every picture shown, where none goes between two by
     /// the light of the last (see [`Renderer::traces_some`]: with no upscaler, say): the window
     /// shows one between each two of the game's frames, and the game's frame drawn for its copies

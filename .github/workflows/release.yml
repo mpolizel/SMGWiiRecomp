@@ -105,6 +105,7 @@ jobs:
 
             New in this version:
 
+            - The graphics settings choose themselves for your computer: the game measures what your graphics card manages and uses it from the next start on. Settings you changed by hand stay. "Path tracing" does the same with traced light (F2, Graphics, Preset).
             - The settings (F2) show only what this game has, and all of it works: the game's language, the volumes of the music and of the effects, and how fast text appears.
             - Clocks and counters no longer lose digits for a moment on screens faster than 60 Hz.
             - Your save is backed up before the game writes over it (see the README).

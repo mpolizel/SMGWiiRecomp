@@ -266,6 +266,7 @@ crates/render/src/upscale.rs
 crates/render/src/vr.rs
 crates/render/src/watch.rs
 crates/render/src/window/mac.rs
+crates/render/src/window/measured.rs
 crates/render/src/window/mod.rs
 crates/render/src/window/sdl.rs
 crates/render/src/window/win32.rs
@@ -279,6 +280,7 @@ crates/runtime/src/table.rs
 crates/sdl/Cargo.toml
 crates/sdl/src/lib.rs
 crates/settings/Cargo.toml
+crates/settings/src/automatic.rs
 crates/settings/src/bindings.rs
 crates/settings/src/built.rs
 crates/settings/src/lib.rs

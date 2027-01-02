@@ -634,6 +634,8 @@ impl State {
             pad: cx.pads,
             held: cx.held,
             running: None,
+            machine: None,
+            found: None,
             hdr_active: false,
             // (Asked about the screen the settings choose.)
             screen: None,

@@ -462,6 +462,38 @@ pub const WORDS: &[(&str, &str, &str)] = &[
         "Règle ensemble la résolution, l'anticrénelage, le filtrage et les textures HD ci-dessous.",
         "Ajusta a la vez la resolución, el antialiasing, el filtrado y las texturas HD de abajo.",
     ),
+    (
+        "Chosen for this computer, and measured as you play. What is found takes effect at the next start.",
+        "Choisi pour cet ordinateur et mesuré pendant que vous jouez. Le résultat prend effet au prochain démarrage.",
+        "Elegido para este ordenador y medido mientras juegas. Lo hallado se aplica en el próximo inicio.",
+    ),
+    (
+        "The light is traced, as finely as this computer is measured to manage. What is found takes effect at the next start.",
+        "La lumière est tracée, aussi finement que cet ordinateur le permet d'après les mesures. Le résultat prend effet au prochain démarrage.",
+        "La luz se traza con la finura que este ordenador permite según lo medido. Lo hallado se aplica en el próximo inicio.",
+    ),
+    (
+        "Sets the resolution, anti-aliasing and filtering below together, or has them chosen for this computer.",
+        "Règle ensemble la résolution, l'anticrénelage et le filtrage ci-dessous, ou les fait choisir pour cet ordinateur.",
+        "Ajusta a la vez la resolución, el antialiasing y el filtrado de abajo, o hace que se elijan para este ordenador.",
+    ),
+    ("Found as you played", "Trouvé pendant le jeu", "Hallado al jugar"),
+    ("Use It Now", "Appliquer maintenant", "Usar ahora"),
+    (
+        "This suits the computer better: {}% of the window's size, {}x MSAA.",
+        "Ceci convient mieux à l'ordinateur : {} % de la taille de la fenêtre, MSAA {}x.",
+        "Esto le va mejor al ordenador: {}% del tamaño de la ventana, MSAA {}x.",
+    ),
+    (
+        "This suits the computer better: {}% of the window's size.",
+        "Ceci convient mieux à l'ordinateur : {} % de la taille de la fenêtre.",
+        "Esto le va mejor al ordenador: {}% del tamaño de la ventana.",
+    ),
+    (
+        "This suits the computer better: {}% of the window's size, with Ray Reconstruction.",
+        "Ceci convient mieux à l'ordinateur : {} % de la taille de la fenêtre, avec Ray Reconstruction.",
+        "Esto le va mejor al ordenador: {}% del tamaño de la ventana, con Ray Reconstruction.",
+    ),
     ("Upscaler", "Mise à l'échelle", "Escalador"),
     ("FSR's Linux library is not there: drawn without it.", "La bibliothèque Linux de FSR est absente : dessiné sans.", "La biblioteca de Linux de FSR no está: se dibuja sin ella."),
     (

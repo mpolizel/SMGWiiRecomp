@@ -466,6 +466,32 @@ It stays off unless chosen. A game's profile tells it two things, without which 
 A level with no light of the game's (its light is in its colours) keeps the game's own shadows.
 Donkey Kong and Epic Mickey show two or three pictures for one recorded frame, of parts of it: `--trace-gx 2-6`.
 
+### Graphics settings chosen for the computer
+
+`crates/settings/src/automatic.rs`, only where the game's profile says `automatic` (Super Mario
+Galaxy; the costs of its steps are that game's). In the Graphics page's Preset list, "Automatic"
+chooses the game's own picture and "Path tracing" the traced one. Each is a ladder of steps with what
+a step costs beside the others, so that one measurement of the step in effect says which step fits.
+
+- **The first guess** is by the card's own memory for the window's size, and rather too light. It is
+  made where the player never changed any of the settings the steps set; who did keeps them (`off`).
+  Another card, or a window more than a tenth larger or smaller, begins anew.
+- **Measured as played** (`window/measured.rs`): what the card takes for a game frame's pictures, once
+  a second, as a share of the time between two. 25 seconds after a change are left out, and at least
+  two minutes are wanted; the 85th percentile counts. Not with the menu open, the game held or
+  minimised, frame generation, a headset, recorded or dumped frames.
+- **Nothing changes as the game is played**: what was found is saved as it closes and is in effect at
+  the next start, or at once from the menu ("Use It Now"). A step found too heavy is not tried again.
+- Frames between the game's are given up where three pictures take more than 85% of a frame
+  (`Pace::keep_up`), and the picture drops to the game's own 60 at once. That rule stays, as the game
+  would slow down otherwise; the steps are kept under it (72%).
+- An upscaler makes Galaxy slower (the game is that light), so only path tracing uses one. Ray
+  Reconstruction is path tracing's heavy part: about 4 ms a picture at 3440x1440 on an RTX 5070.
+- `SB4_COST=1` prints each second what the pictures cost; `SB4_COST=<times>` also has the choice made
+  as on a card that many times slower. A minimised window shows 0 pictures a second.
+
+For another game: measure its steps on recorded frames, give it its own ladder, then set `automatic`.
+
 ### The interface over an upscaled picture, and between two frames
 
 An upscaler that works over time smears what changes in place, so the interface is drawn over its picture

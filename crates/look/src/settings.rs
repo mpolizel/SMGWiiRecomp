@@ -19,7 +19,7 @@ use crate::prompts::Wii;
 use sb4_settings::{
     Action, ANISOTROPY_LEVELS, AspectRatio, ColorDepth, CoStar, DisplaySettings, FramerateCap, GamepadBind, HDR_BLACK_LEVEL, HDR_GLOW,
     HDR_HIGHLIGHTS, HDR_MIDPOINT, HDR_PAPER_WHITE, HDR_PEAK, HDR_SATURATION, HdrSignal, HudPlacement, InputBind, InputSettings, InternalResolution, MSAA_LEVELS,
-    NATIVE_ASPECT, PadKind, Pairing, PerformanceOverlay, PointerSource, Preset, PromptStyle, Reflex, Settings, Slot,
+    Automatic, Machine, NATIVE_ASPECT, PadKind, Pairing, PerformanceOverlay, PointerSource, Preset, PromptStyle, Reflex, Settings, Slot,
     TextureFilter, UpscaleQuality, Upscaler, Vsync, WindowMode, FrameGeneration, Speakers,
 };
 
@@ -330,6 +330,12 @@ pub struct Host<'a> {
     /// The game can be played with the Wii Remote held sideways, as a wheel: the Controls page
     /// offers it.
     pub wheel: bool,
+    /// In a game whose graphics settings can be chosen for the computer (see
+    /// [`sb4_settings::Automatic`]): what the computer is, and the step that was found to suit it
+    /// better than the one in effect, with the finest to try from then on. `None` in the
+    /// launcher, where neither is known.
+    pub machine: Option<&'a Machine>,
+    pub found: Option<(usize, u8)>,
 }
 
 /// What of the graphics card makers' kits the game can use: in the game, what its graphics
@@ -1104,6 +1110,10 @@ impl Pages<'_> {
                     performance_overlay: g.performance_overlay,
                     ..defaults.graphics
                 };
+                // (Where the settings can be chosen for the computer, they are from the start.)
+                if let Some(machine) = host.machine {
+                    g.automatic_begin(Automatic::Picture, machine);
+                }
             }
             Tab::Audio => self.settings.audio = defaults.audio,
             Tab::Controls => {
@@ -1699,6 +1709,34 @@ impl Pages<'_> {
         let output = output_size(&self.settings.display, host.monitors);
 
         rows.heading(ui, cx, "Quality");
+        let before = self.settings.graphics.clone();
+        if let Some(machine) = host.machine {
+            self.automatic_rows(ui, cx, rows, host, machine);
+        } else {
+            self.preset_row(ui, cx, rows);
+        }
+        // (By the rows above the choice is what they made it; by those below, the player's own. In
+        // the launcher the row above has only fixed ones.)
+        let chosen = (host.machine.is_some() && self.settings.graphics != before).then(|| self.settings.graphics.clone());
+
+        rows.space(8.0);
+        rows.heading(ui, cx, "Resolution and smoothing");
+        self.resolution_rows(ui, cx, rows, host, output);
+
+        rows.space(8.0);
+        rows.heading(ui, cx, "Textures");
+        self.texture_rows(ui, cx, rows, host);
+        self.texture_pack_rows(ui, cx, rows, host);
+        self.lighting_rows(ui, cx, rows, host);
+        let graphics = &mut self.settings.graphics;
+        if graphics.automatic.is_on() && sb4_settings::mix(graphics) != sb4_settings::mix(chosen.as_ref().unwrap_or(&before)) {
+            graphics.automatic = Automatic::Off;
+        }
+        self.card_rows(ui, cx, rows, host);
+    }
+
+    /// The Preset row of a game whose settings cannot be chosen for the computer.
+    fn preset_row(&mut self, ui: &Ui, cx: &Cx, rows: &mut Rows) {
         // A preset is the settings it sets: any other mix of them is "custom".
         let graphics = &mut self.settings.graphics;
         let presets = Preset::ALL;
@@ -1711,13 +1749,82 @@ impl Pages<'_> {
             preset.apply(graphics);
         }
         rows.note(ui, cx, "Sets the resolution, anti-aliasing, filtering and HD textures below together.", color::FAINT());
+    }
 
-        rows.space(8.0);
-        rows.heading(ui, cx, "Resolution and smoothing");
-        self.resolution_rows(ui, cx, rows, host, output);
+    /// The Preset row where they can: two choices that go by what the computer is found to manage
+    /// (the game's own picture, and path traced), and the fixed ones. Under it, what was found
+    /// while the game was played, where that is not what is in effect.
+    fn automatic_rows(&mut self, ui: &Ui, cx: &Cx, rows: &mut Rows, host: &Host, machine: &Machine) {
+        let graphics = &self.settings.graphics;
+        let mut kinds = vec![Automatic::Picture];
+        if host.kits.ray_tracing || graphics.automatic == Automatic::Traced {
+            kinds.push(Automatic::Traced);
+        }
+        let mut items: Vec<String> = kinds.iter().map(|k| if *k == Automatic::Traced { "Path tracing" } else { "Automatic" }.to_string()).collect();
+        items.extend(Preset::ALL.iter().map(|p| p.label().to_string()));
+        items.push("Custom".to_string());
+        // (The fixed ones are the game's own picture, drawn at their size.)
+        let plain = graphics.upscaler == Upscaler::Off && !graphics.path_tracing;
+        let current = match kinds.iter().position(|k| *k == graphics.automatic) {
+            Some(i) => i,
+            None => kinds.len() + Preset::of(graphics).filter(|_| plain).and_then(|p| Preset::ALL.iter().position(|q| *q == p)).unwrap_or(Preset::ALL.len()),
+        };
+        let control = rows.labeled(ui, cx, "Preset", true);
+        let keys = rows.keys();
+        let label = items[current].clone();
+        if let Some(i) = self.dropdown(ui, cx, control, Id::new("preset"), &label, items, Some(current), keys)
+            && i != current
+        {
+            let graphics = &mut self.settings.graphics;
+            if let Some(kind) = kinds.get(i) {
+                graphics.automatic_begin(*kind, machine);
+            } else if let Some(preset) = Preset::ALL.get(i - kinds.len()) {
+                preset.apply(graphics);
+                (graphics.upscaler, graphics.path_tracing, graphics.automatic) = (Upscaler::Off, false, Automatic::Off);
+            } else {
+                graphics.automatic = Automatic::Off;
+            }
+        }
+        let automatic = self.settings.graphics.automatic;
+        rows.note(
+            ui,
+            cx,
+            match automatic {
+                Automatic::Picture => "Chosen for this computer, and measured as you play. What is found takes effect at the next start.",
+                Automatic::Traced => "The light is traced, as finely as this computer is measured to manage. What is found takes effect at the next start.",
+                _ => "Sets the resolution, anti-aliasing and filtering below together, or has them chosen for this computer.",
+            },
+            color::FAINT(),
+        );
+        if let Some((step, most)) = host.found.filter(|_| automatic.is_on()) {
+            let mut new = self.settings.graphics.clone();
+            automatic.put(step, machine, &mut new);
+            new.automatic_most = most;
+            if sb4_settings::mix(&new) == sb4_settings::mix(&self.settings.graphics) {
+                return;
+            }
+            let control = rows.labeled(ui, cx, "Found as you played", true);
+            let pressed = rows.keys().is_some_and(|k| k.select);
+            let button = Rect::from_min_size(control.min, vec2(190.0 * cx.s, control.height()));
+            if widgets::button(ui, cx, button, Id::new("automatic_now"), "Use It Now", Kind::Normal, true) || pressed {
+                self.settings.graphics = new;
+                return;
+            }
+            let what = if new.path_tracing {
+                match (new.upscaler, new.ray_reconstruction) {
+                    (Upscaler::Off, _) => format!("This suits the computer better: {:.0}% of the window's size.", new.internal_scale * 100.0),
+                    (_, false) => format!("This suits the computer better: {:.0}% of the window's size.", 100.0 / new.upscale_ratio()),
+                    (_, true) => format!("This suits the computer better: {:.0}% of the window's size, with Ray Reconstruction.", 100.0 / new.upscale_ratio()),
+                }
+            } else {
+                format!("This suits the computer better: {:.0}% of the window's size, {}x MSAA.", new.internal_scale * 100.0, new.msaa)
+            };
+            rows.note(ui, cx, &what, color::DIM());
+        }
+    }
 
-        rows.space(8.0);
-        rows.heading(ui, cx, "Textures");
+    /// The Graphics page's Textures rows, but for the player's own pack's.
+    fn texture_rows(&mut self, ui: &Ui, cx: &Cx, rows: &mut Rows, host: &Host) {
         let graphics = &mut self.settings.graphics;
         let names = level_names(&ANISOTROPY_LEVELS);
         let labels: Vec<&str> = names.iter().map(String::as_str).collect();
@@ -1751,10 +1858,10 @@ impl Pages<'_> {
         // without them reads the pack the next time it starts.
         let hd = graphics.hd_textures;
         host.next_start(ui, cx, rows, |r| hd && !r.graphics.hd_textures, "HD textures come on the next time the game starts.");
-        self.texture_pack_rows(ui, cx, rows, host);
-        self.lighting_rows(ui, cx, rows, host);
+    }
 
-        // The graphics card: the fastest kind by itself, or one chosen by name.
+    /// The graphics card: the fastest kind by itself, or one chosen by name.
+    fn card_rows(&mut self, ui: &Ui, cx: &Cx, rows: &mut Rows, host: &Host) {
         rows.space(8.0);
         rows.heading(ui, cx, "Graphics card");
         if !host.gpus.is_empty() {
@@ -3692,6 +3799,8 @@ mod tests {
             kits: Kits::default(),
             region: Default::default(),
             wheel: true,
+            machine: None,
+            found: None,
         };
         let mut pages = Pages {
             settings: &mut settings,
