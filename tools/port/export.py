@@ -48,6 +48,46 @@ NEWS = {
     "epicmickey": [MENU + ".", SPEAKER, COUNTERS, BACKUPS, ICON],
 }
 
+# The games whose graphics settings can choose themselves (`automatic` in the engine's profile).
+AUTOMATIC = {"smg1"}
+GRAPHICS = """
+## Graphics: the automatic setting
+
+**You do not have to set anything.** The first time you play, the game is on **Automatic**: it finds
+out by itself how good a picture your graphics card can draw without losing smoothness.
+
+1. **First start**: it makes a careful guess from your graphics card and the size of your window.
+2. **While you play**: it measures how hard your graphics card really works. That takes about two and
+   a half minutes of play, with the settings closed and the window not minimised. Play a level rather
+   than staying on the title screen, for a better measurement.
+3. **Next start**: the game uses the best quality that fits. If it turns out too heavy later on, it
+   goes down a step at the start after that.
+
+The quality never changes by itself in the middle of a game. To have the new one at once, press
+**F2**, open **Graphics** and press **Use It Now** beside "Found as you played". If that line is not
+there, the game is still measuring, or what you have already suits your computer.
+
+The choices are in **F2 > Graphics > Preset**:
+
+| Preset | What it does |
+|---|---|
+| **Automatic** | The game chooses, as above. Recommended. |
+| **Path tracing** | Also chosen for your computer, but with traced light and shadows: much heavier. Only there if your graphics card has ray tracing, and never turned on by itself. It uses an upscaler (DLSS or FSR, for example) where one is installed. |
+| **Performance** | The window's own resolution, no anti-aliasing: the lightest of the fixed ones. |
+| **Balanced** | The window's own resolution, 2x anti-aliasing. |
+| **Quality** | The window's own resolution, 4x anti-aliasing. |
+| **Ultra** | Twice the resolution across and down, 8x anti-aliasing: for powerful graphics cards. |
+| **Custom** | Your own mix of the settings below it. |
+
+- **Your own settings are safe.** Change the resolution, anti-aliasing, filtering, upscaler or path
+  tracing by hand and the preset becomes Custom: the game leaves them alone from then on. If you had
+  changed them in an earlier version, they stay as they were.
+- **To go back to the automatic setting**, choose **Automatic** in Preset.
+- With another graphics card, or a window of a clearly different size, it measures again by itself.
+- **Did the game drop to 60 fps?** The graphics card cannot keep up with the quality chosen. Choose
+  Automatic, or a lighter preset.
+"""
+
 # Engine files that are another release's, not a game's.
 LEFT_OUT = ("game/", "games/", ".github/", "recomplauncher.json", "README.md", "PLAN.md", "CONTRIBUTING.md")
 
@@ -152,6 +192,7 @@ def manifest(gid):
 def readme(gid):
     name, title, ids, known = PORTS[gid]
     known = f"\n\nKnown issues: {known}" if known else ""
+    graphics = GRAPHICS if gid in AUTOMATIC else ""
     # (Mario Kart Wii came with a channel, and its titles' folder says so.)
     title_dir = f"{'00010004' if gid == 'mkwii' else '00010000'}/{ids[0][:4].encode().hex()}"
     return f"""# {name}
@@ -204,7 +245,7 @@ Wii's common key: `--common-key=<file>`), or a folder Dolphin extracted it to.
 On Windows, `prepare` also fetches the upscalers you ask for, from their makers, when you accept
 their licences: `--dlss --accept-nvidia-license`, `--fsr --accept-amd-license`,
 `--xess --accept-intel-license`. Turn one on in the settings (F2).
-
+{graphics}
 ## Controls
 
 Keyboard and mouse, any gamepad (as a Wii Remote and Nunchuk; one with motion sensors tilts and
